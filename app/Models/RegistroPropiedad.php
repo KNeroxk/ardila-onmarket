@@ -57,6 +57,50 @@ final class RegistroPropiedad
         Database::conexion()->prepare($sql)->execute($d);
         return (int) Database::conexion()->lastInsertId();
     }
+    /** Registra inmueble y comparables en una sola transacción. */
+    public static function crearConComparables(array $datos, array $comparables, array $renta): int
+    {
+        $db = Database::conexion();
+        $db->beginTransaction();
+        try {
+            $id = self::crear($datos);
+            $st = $db->prepare('INSERT INTO comparable (id_propiedad, url, precio_venta) VALUES (:id_propiedad, :url, :precio)');
+            foreach ($comparables as $c) {
+                $st->execute(['id_propiedad'=>$id, 'url'=>$c['url'], 'precio'=>$c['precio']]);
+            }
+            RentaPropiedad::guardar($db,$id,$renta);
+            $db->commit();
+            return $id;
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
+    }
+
+    /** Reemplaza los comparables existentes de una propiedad en una transacción. */
+    public static function reemplazarComparables(int $id, array $comparables): void
+    {
+        $db=Database::conexion();
+        $db->beginTransaction();
+        try {
+            $del=$db->prepare('DELETE FROM comparable WHERE id_propiedad=:id');
+            $del->execute(['id'=>$id]);
+            $ins=$db->prepare('INSERT INTO comparable (id_propiedad, url, precio_venta) VALUES (:id,:url,:precio)');
+            foreach ($comparables as $c) $ins->execute(['id'=>$id,'url'=>$c['url'],'precio'=>$c['precio']]);
+            $db->commit();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
+    }
+
+    public static function comparablesManuales(int $id): array
+    {
+        $st = Database::conexion()->prepare('SELECT id_comparable, url, precio_venta AS precio FROM comparable WHERE id_propiedad=:id ORDER BY id_comparable');
+        $st->execute(['id'=>$id]);
+        return $st->fetchAll();
+    }
+
     public static function obtener(int $id): ?array
     {
         $st = Database::conexion()->prepare('SELECT p.*,u.nombre AS registrado_por FROM propiedad p JOIN usuario u ON u.id_usuario=p.id_usuario_registro WHERE p.id_propiedad=:id LIMIT 1');

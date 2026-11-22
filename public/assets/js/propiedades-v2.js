@@ -73,5 +73,40 @@
     if (!form.checkValidity()) { e.preventDefault(); const invalid=form.querySelector(':invalid'); const page=invalid?.closest('.ap-page'); if(page) showPage(Number(page.dataset.page)); invalid?.reportValidity(); return; }
     const save=document.getElementById('ap-save'); save.disabled=true; save.textContent='Guardando propiedad…';
   });
+  // Paso 3: comparables manuales; no se consulta ningún portal ni API.
+  const compContainer = document.getElementById('ap-comparables');
+  const addComp = document.getElementById('ap-add-comparable');
+  const formatUsd = n => new Intl.NumberFormat('en-US', {style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
+  const refreshComparables = () => {
+    const rows = [...compContainer.querySelectorAll('.ap-comparable-row')];
+    rows.forEach((r, i) => {
+      r.querySelector('.ap-comp-number').textContent = String(i + 1);
+      const remove = r.querySelector('.ap-remove-comp');
+      remove.disabled = rows.length <= 3;
+      remove.hidden = rows.length <= 3;
+    });
+    addComp.disabled = rows.length >= 10;
+    const prices = rows.map(r => r.querySelector('.ap-comp-price').value).filter(v => v !== '' && Number(v)>0).map(Number);
+    const ready = prices.length === rows.length && rows.length>=3;
+    const vdr = ready ? prices.reduce((a,b) => a+b,0)/prices.length : null;
+    document.getElementById('ap-preview-vdr').textContent = vdr === null ? 'Pendiente (mín. 3)' : formatUsd(vdr);
+    document.getElementById('ap-preview-max').textContent = vdr === null ? 'Pendiente' : formatUsd(vdr*.70);
+  };
+  addComp?.addEventListener('click', () => {
+    const rows = compContainer.querySelectorAll('.ap-comparable-row');
+    if (rows.length>=10) return;
+    const clone = rows[0].cloneNode(true);
+    clone.querySelectorAll('input').forEach(input => { input.value=''; });
+    compContainer.appendChild(clone);
+    refreshComparables();
+  });
+  compContainer?.addEventListener('click', e => {
+    if (!e.target.closest('.ap-remove-comp')) return;
+    if (compContainer.querySelectorAll('.ap-comparable-row').length<=3) return;
+    e.target.closest('.ap-comparable-row').remove();
+    refreshComparables();
+  });
+  compContainer?.addEventListener('input', refreshComparables);
+  refreshComparables();
   showPage(1);
 })();

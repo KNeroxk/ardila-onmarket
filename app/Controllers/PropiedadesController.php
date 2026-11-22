@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Core\View;
 use App\Models\RegistroPropiedad;
+use App\Models\RentaPropiedad;
 use PDOException;
 
 final class PropiedadesController
@@ -40,7 +41,7 @@ final class PropiedadesController
             flash('error', 'No encontramos esa propiedad.');
             redirigir('propiedades');
         }
-        View::mostrar('propiedades/detalle', ['titulo'=>'Detalle de propiedad', 'propiedad'=>$propiedad, 'totales'=>RegistroPropiedad::totales(), 'seccion'=>$propiedad['estado_listado']]);
+        View::mostrar('propiedades/detalle', ['titulo'=>'Detalle de propiedad', 'propiedad'=>$propiedad, 'comparables'=>RegistroPropiedad::comparablesManuales((int)$id), 'renta'=>RentaPropiedad::obtener((int)$id), 'totales'=>RegistroPropiedad::totales(), 'seccion'=>$propiedad['estado_listado']]);
     }
 
     public function crear(): void
@@ -65,23 +66,94 @@ final class PropiedadesController
             if (!$fecha || $fecha->format('Y-m-d')!==$datos['fecha_listado']) $this->rechazar('Fecha de listado inválida.',$datos);
         }
         if (mb_strlen($datos['descripcion'])>10000) $this->rechazar('La descripción no debe exceder 10.000 caracteres.',$datos);
+        try {
+            $comparables=$this->validarComparables($_POST['comparables_url']??[], $_POST['comparables_precio']??[]);
+        } catch (\InvalidArgumentException $e) {
+            $this->rechazar($e->getMessage(),$datos);
+        }
+        try { $renta=RentaPropiedad::validar($_POST); }
+        catch (\InvalidArgumentException $e) { $this->rechazar($e->getMessage(),$datos); }
         $original=$datos;
         foreach (['habitaciones','banos','sqft','taxes_anuales','ultimo_valor_compra','fecha_listado','tipo_remodelacion','descripcion'] as $campo) {
             if ($datos[$campo]==='') $datos[$campo]=null;
         }
         $datos['id_usuario_registro']=(int)(usuario_actual()['id'] ?? 0);
         try {
-            $id = RegistroPropiedad::crear($datos);
-        } catch (PDOException $e) {
-            if ((string)$e->getCode()==='23000') {
+            $id = RegistroPropiedad::crearConComparables($datos, $comparables, $renta);
+        } catch (\Throwable $e) {
+            if ($e instanceof PDOException && (string)$e->getCode()==='23000') {
                 $donde=RegistroPropiedad::estadoPorDireccion($original['direccion'])===RegistroPropiedad::DESCARTADA ? 'Descartadas' : 'En línea';
                 $this->rechazar('Esta propiedad ya existe en '.$donde.'.',$original);
             }
             registrar_log('ERROR', 'Crear propiedad: '.$e->getMessage());
-            $this->rechazar('No fue posible guardar la propiedad. Revisa los datos e inténtalo de nuevo.',$original);
+            $this->rechazar('No fue posible guardar. Comprueba que ejecutaste el SQL 04_valoracion_renta.sql en HeidiSQL.',$original);
         }
         flash('exito','Propiedad guardada correctamente.');
         redirigir('propiedades/detalle?id='.$id);
+    }
+
+    /** Actualiza los comparables de propiedades que ya estaban registradas. */
+    public function actualizarComparables(): void
+    {
+        $id=filter_var($_POST['id']??null,FILTER_VALIDATE_INT);
+        if (!$id || $id<1 || !RegistroPropiedad::obtener((int)$id)) {
+            flash('error','Propiedad no encontrada.');
+            redirigir('propiedades');
+        }
+        try {
+            $comparables=$this->validarComparables($_POST['comparables_url']??[],$_POST['comparables_precio']??[]);
+            RegistroPropiedad::reemplazarComparables((int)$id,$comparables);
+            flash('exito','Comparables actualizados. VDR y oferta máxima recalculados.');
+        } catch (\InvalidArgumentException $e) {
+            flash('error',$e->getMessage());
+        } catch (\Throwable $e) {
+            registrar_log('ERROR','Actualizar comparables: '.$e->getMessage());
+            flash('error','No se pudieron actualizar los comparables.');
+        }
+        redirigir('propiedades/detalle?id='.$id);
+    }
+
+    /** Permite completar o corregir la renta de propiedades ya registradas. */
+    public function actualizarRenta(): void
+    {
+        $id=filter_var($_POST['id']??null,FILTER_VALIDATE_INT);
+        if (!$id || !RegistroPropiedad::obtener((int)$id)) {
+            flash('error','Propiedad no encontrada.');
+            redirigir('propiedades');
+        }
+        try {
+            $renta=RentaPropiedad::validar($_POST);
+            RentaPropiedad::reemplazar((int)$id,$renta);
+            flash('exito','Rentas guardadas y valoración actualizada.');
+        } catch (\InvalidArgumentException $e) {
+            flash('error',$e->getMessage());
+        } catch (\Throwable $e) {
+            registrar_log('ERROR','Actualizar renta: '.$e->getMessage());
+            flash('error','No se pudo actualizar la renta. Comprueba las tablas SQL V5.');
+        }
+        redirigir('propiedades/detalle?id='.$id);
+    }
+
+    private function validarComparables(mixed $urls,mixed $precios): array
+    {
+        if (!is_array($urls) || !is_array($precios) || count($urls)!==count($precios) || count($urls)<3 || count($urls)>10) {
+            throw new \InvalidArgumentException('Agrega entre 3 y 10 comparables con URL y precio.');
+        }
+        $comparables=[]; $vistas=[];
+        foreach ($urls as $i=>$url) {
+            $precio=$precios[$i]??null;
+            if (!is_string($url) || !is_string($precio)) throw new \InvalidArgumentException('Revisa las URL y precios.');
+            $url=trim($url); $precio=trim($precio);
+            $scheme=strtolower((string)parse_url($url,PHP_URL_SCHEME));
+            if (strlen($url)>500 || !filter_var($url,FILTER_VALIDATE_URL) || !in_array($scheme,['http','https'],true)
+                || !ctype_digit($precio) || (float)$precio<=0 || (float)$precio>4294967295) {
+                throw new \InvalidArgumentException('Cada comparable necesita una URL http(s) válida y un precio entero positivo en USD.');
+            }
+            $clave=mb_strtolower(rtrim($url,'/'));
+            if (isset($vistas[$clave])) throw new \InvalidArgumentException('No repitas la misma URL.');
+            $vistas[$clave]=true; $comparables[]=['url'=>$url,'precio'=>$precio];
+        }
+        return $comparables;
     }
 
     public function descartar(): void { $this->mover(RegistroPropiedad::DESCARTADA,'La propiedad pasó a Descartadas.','propiedades'); }

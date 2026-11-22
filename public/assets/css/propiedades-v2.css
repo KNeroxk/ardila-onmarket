@@ -60,3 +60,26 @@ body:has(.ap-layout) .marca{color:var(--ap-gold-light)}
 .ap-manager-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ap-manager-preview>div{display:flex;flex-direction:column;gap:7px;padding:15px;border:1px solid #3e5360;border-radius:10px}.ap-manager-preview b{font-size:13px;color:#d3dee4}.ap-analysis-details p{color:#baccd4;font-size:13px;line-height:1.7;padding:0 17px 8px}.ap-api-notice{margin:17px;padding:14px;background:#2b3b46;border-left:3px solid #d2a86d;color:#c8d6dd;font-size:12px;line-height:1.7}.ap-detail-actions{margin:0}
 @media(max-width:760px){.ap-summary-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.ap-more-details .ap-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:460px){.ap-manager-preview{grid-template-columns:1fr}.ap-section-heading{flex-direction:column}.ap-summary-price strong{font-size:24px}}
+
+/* V4: comparables y análisis automático */
+.ap-stepper{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ap-comparables{display:grid;gap:14px;margin-top:17px;margin-bottom:15px}
+.ap-comparable-row{padding:17px;border:1px solid #465968;border-radius:12px;background:#223340}
+.ap-comparable-row .ap-field{margin-bottom:0}
+.ap-comparable-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;font-size:13px}
+.ap-remove-comp{background:transparent;color:#efc899;border:1px solid #766653;padding:6px 10px;border-radius:7px;cursor:pointer}
+.ap-live-calc{margin-top:18px;display:grid;grid-template-columns:1fr auto;gap:12px;padding:20px;background:#15232d;border:1px solid #4d5b61;border-radius:11px;align-items:center}
+.ap-live-calc span{color:#aebdc9;font-size:12px}.ap-live-calc strong{font-size:17px;color:#e5bf85;text-align:right}
+.ap-comp-results{padding:15px}.ap-comp-result{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:13px;border-bottom:1px solid #3c5161;font-size:12px}.ap-comp-result span:first-child{min-width:90px}.ap-comp-result a{color:#eac78f;overflow-wrap:anywhere}.ap-comp-result strong{margin-left:auto;color:#f3f5f7}.ap-comp-total{background:#30434f;border-radius:8px;margin-top:8px}
+@media(max-width:760px){.ap-stepper{gap:5px}.ap-step{padding:8px 4px}.ap-step span{font-size:10px}}
+
+.ap-comp-editor{padding:18px}.ap-comp-editor p{color:#b9cbd5;font-size:12px;line-height:1.7}.ap-comp-editor #ap-edit-comps{display:grid;gap:12px;margin-top:15px}.ap-comp-edit-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-top:18px}
+
+/* V5: tipología y rentas por unidad */
+.ap-stepper{grid-template-columns:repeat(5,minmax(0,1fr))}
+.ap-rent-unit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+.ap-rent-unit-grid[hidden],#ap-renta-igual[hidden]{display:none!important}
+.ap-rent-unit-grid .ap-field{margin-bottom:8px}
+.ap-rent-summary{padding:15px 18px;background:#1b3340;border:1px solid #547080;border-radius:12px;color:#d6e6ed;font-size:13px;line-height:1.7}
+.ap-rent-summary strong{color:#e7c28a}
+@media(max-width:850px){.ap-stepper{gap:4px}.ap-step{font-size:10px}.ap-rent-unit-grid{grid-template-columns:1fr}}

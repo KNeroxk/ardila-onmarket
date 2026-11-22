@@ -21,6 +21,8 @@ $router->get('/propiedades/nueva', [PropiedadesController::class, 'nueva'], $rol
 $router->get('/propiedades/verificar-direccion', [PropiedadesController::class, 'verificarDireccion'], $roles);
 $router->get('/propiedades/detalle', [PropiedadesController::class, 'detalle'], $roles);
 $router->post('/propiedades/crear', [PropiedadesController::class, 'crear'], $roles);
+$router->post('/propiedades/comparables', [PropiedadesController::class, 'actualizarComparables'], $roles);
+$router->post('/propiedades/renta', [PropiedadesController::class, 'actualizarRenta'], $roles);
 $router->post('/propiedades/descartar', [PropiedadesController::class, 'descartar'], $roles);
 $router->post('/propiedades/restaurar', [PropiedadesController::class, 'restaurar'], $roles);
 return $router;
