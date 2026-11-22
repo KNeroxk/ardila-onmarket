@@ -4,12 +4,12 @@ $v=static fn(string $campo):string=>e((string)($viejo[$campo]??''));
 $sel=static fn(string $campo,string $valor,string $defecto=''):string=>((string)($viejo[$campo]??$defecto))===$valor?' selected':'';
 ?>
 <div class="ap-topline"><a href="<?= e(url('')) ?>">← Panel principal</a><span> / Propiedades / Agregar</span></div>
-<div class="ap-head"><div><div class="ap-eyebrow">ARDILA PROPERTY · ON MARKET</div><h1>Agregar propiedad</h1><p>Registra un inmueble en tres pasos. Validaremos la dirección antes de continuar.</p></div></div>
+<div class="ap-head"><div><div class="ap-eyebrow">ARDILA PROPERTY · ON MARKET</div><h1>Agregar propiedad</h1><p>Registra un inmueble en tres pasos, sin necesidad de fotografías. Validaremos la dirección antes de continuar.</p></div></div>
 <div class="ap-layout">
 <?php require __DIR__.'/_menu.php'; ?>
 <section class="ap-main">
-  <div class="ap-stepper"><div class="ap-step is-current" data-mark="1"><b>1</b><span>Dirección</span></div><div class="ap-step" data-mark="2"><b>2</b><span>Características</span></div><div class="ap-step" data-mark="3"><b>3</b><span>Fotos y notas</span></div></div>
-  <form id="ap-wizard" method="post" action="<?= e(url('propiedades/crear')) ?>" enctype="multipart/form-data" data-verificar="<?= e(url('propiedades/verificar-direccion')) ?>" novalidate>
+  <div class="ap-stepper"><div class="ap-step is-current" data-mark="1"><b>1</b><span>Dirección</span></div><div class="ap-step" data-mark="2"><b>2</b><span>Características</span></div><div class="ap-step" data-mark="3"><b>3</b><span>Observaciones</span></div></div>
+  <form id="ap-wizard" method="post" action="<?= e(url('propiedades/crear')) ?>" data-verificar="<?= e(url('propiedades/verificar-direccion')) ?>" novalidate>
     <?= csrf_campo() ?>
     <section class="ap-card ap-page" data-page="1">
       <div class="ap-card-title"><span class="ap-icon">⌖</span><div><h2>¿Dónde está ubicada?</h2><p>Primero comprobaremos si la propiedad ya existe en el sistema.</p></div></div>
@@ -30,12 +30,11 @@ $sel=static fn(string $campo,string $valor,string $defecto=''):string=>((string)
         <div class="ap-field"><label for="ultimo_valor_compra">Último precio de compra (USD)</label><input type="number" min="0" id="ultimo_valor_compra" name="ultimo_valor_compra" placeholder="98000" value="<?= $v('ultimo_valor_compra') ?>"></div>
         <div class="ap-field ap-full"><label for="tipo_remodelacion">Nivel de remodelación estimado</label><select id="tipo_remodelacion" name="tipo_remodelacion"><option value=""<?= $sel('tipo_remodelacion','') ?>>Sin evaluar</option><option value="liviana"<?= $sel('tipo_remodelacion','liviana') ?>>Liviana</option><option value="mediana"<?= $sel('tipo_remodelacion','mediana') ?>>Mediana</option><option value="pesada"<?= $sel('tipo_remodelacion','pesada') ?>>Pesada</option></select><small>Liviana: acabados · Mediana: varias áreas · Pesada: remodelación integral.</small></div>
       </div>
-      <div class="ap-actions"><button class="ap-btn ap-btn-muted" type="button" data-back="1">← Volver</button><button class="ap-btn ap-btn-primary" type="button" data-next="3">Continuar a fotografías →</button></div>
+      <div class="ap-actions"><button class="ap-btn ap-btn-muted" type="button" data-back="1">← Volver</button><button class="ap-btn ap-btn-primary" type="button" data-next="3">Continuar a observaciones →</button></div>
     </section>
     <section class="ap-card ap-page" data-page="3" hidden>
-      <div class="ap-card-title"><span class="ap-icon">▧</span><div><h2>Fotografías y observaciones</h2><p>Las fotografías quedarán asociadas a la propiedad y aparecerán en su ficha.</p></div></div>
+      <div class="ap-card-title"><span class="ap-icon">▧</span><div><h2>Descripción y observaciones</h2><p>Deja información que ayude a evaluar el inmueble y preparar el análisis para gerencia.</p></div></div>
       <div class="ap-field"><label for="descripcion">Descripción y observaciones</label><textarea id="descripcion" name="descripcion" rows="5" maxlength="10000" placeholder="Estado del inmueble, reparaciones, información del anuncio, notas del analista…"><?= $v('descripcion') ?></textarea></div>
-      <div class="ap-field"><label for="imagenes">Fotografías de la propiedad</label><label class="ap-dropzone" for="imagenes"><span>▧</span><b>Haz clic para seleccionar las imágenes</b><small>JPG, PNG o WEBP · máximo 8 fotografías · 5 MB cada una</small></label><input type="file" id="imagenes" name="imagenes[]" accept="image/jpeg,image/png,image/webp" multiple hidden><div id="ap-previews" class="ap-previews"></div></div>
       <div class="ap-info">La propiedad se guardará en <b>En línea</b> y quedará vinculada al usuario que inició sesión.</div>
       <div class="ap-actions"><button class="ap-btn ap-btn-muted" type="button" data-back="2">← Volver</button><button class="ap-btn ap-btn-primary" type="submit" id="ap-save">Guardar propiedad ✓</button></div>
     </section>

@@ -3,10 +3,8 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\View;
-use App\Core\Database;
 use App\Models\RegistroPropiedad;
 use PDOException;
-use Throwable;
 
 final class PropiedadesController
 {
@@ -42,7 +40,7 @@ final class PropiedadesController
             flash('error', 'No encontramos esa propiedad.');
             redirigir('propiedades');
         }
-        View::mostrar('propiedades/detalle', ['titulo'=>'Detalle de propiedad', 'propiedad'=>$propiedad, 'imagenes'=>RegistroPropiedad::imagenes((int)$id), 'totales'=>RegistroPropiedad::totales(), 'seccion'=>$propiedad['estado_listado']]);
+        View::mostrar('propiedades/detalle', ['titulo'=>'Detalle de propiedad', 'propiedad'=>$propiedad, 'totales'=>RegistroPropiedad::totales(), 'seccion'=>$propiedad['estado_listado']]);
     }
 
     public function crear(): void
@@ -72,57 +70,18 @@ final class PropiedadesController
             if ($datos[$campo]==='') $datos[$campo]=null;
         }
         $datos['id_usuario_registro']=(int)(usuario_actual()['id'] ?? 0);
-        $fotos = $this->validarFotos($_FILES['imagenes'] ?? null, $original);
-        $db=Database::conexion();
-        $archivosGuardados=[];
         try {
-            $db->beginTransaction();
-            $id=RegistroPropiedad::crear($datos);
-            $directorio=dirname(__DIR__,2).'/public/uploads/propiedades';
-            if ($fotos && !is_dir($directorio) && !mkdir($directorio,0755,true) && !is_dir($directorio)) throw new \RuntimeException('No se pudo crear la carpeta de fotografías.');
-            foreach ($fotos as $orden=>$foto) {
-                $nombre=bin2hex(random_bytes(16)).'.'.$foto['extension'];
-                $destino=$directorio.'/'.$nombre;
-                if (!move_uploaded_file($foto['tmp'],$destino)) throw new \RuntimeException('No se pudo almacenar una fotografía.');
-                $archivosGuardados[]=$destino;
-                RegistroPropiedad::registrarImagen($id, 'uploads/propiedades/'.$nombre, $foto['nombre'], $orden);
-            }
-            $db->commit();
-        } catch (Throwable $e) {
-            if ($db->inTransaction()) $db->rollBack();
-            foreach ($archivosGuardados as $archivo) @unlink($archivo);
-            if ($e instanceof PDOException && (string)$e->getCode()==='23000') {
+            $id = RegistroPropiedad::crear($datos);
+        } catch (PDOException $e) {
+            if ((string)$e->getCode()==='23000') {
                 $donde=RegistroPropiedad::estadoPorDireccion($original['direccion'])===RegistroPropiedad::DESCARTADA ? 'Descartadas' : 'En línea';
                 $this->rechazar('Esta propiedad ya existe en '.$donde.'.',$original);
             }
             registrar_log('ERROR', 'Crear propiedad: '.$e->getMessage());
-            $this->rechazar('No fue posible guardar la propiedad o sus fotografías. Revisa el formato y la carpeta de carga.',$original);
+            $this->rechazar('No fue posible guardar la propiedad. Revisa los datos e inténtalo de nuevo.',$original);
         }
-        flash('exito','Propiedad y fotografías guardadas correctamente.');
+        flash('exito','Propiedad guardada correctamente.');
         redirigir('propiedades/detalle?id='.$id);
-    }
-
-    /** @return array<int,array{tmp:string,nombre:string,extension:string}> */
-    private function validarFotos(?array $entrada, array $datos): array
-    {
-        if (!$entrada || !isset($entrada['name']) || !is_array($entrada['name'])) return [];
-        $cantidad=count($entrada['name']);
-        if ($cantidad>8) $this->rechazar('Puedes subir un máximo de 8 fotografías.',$datos);
-        $finfo=new \finfo(FILEINFO_MIME_TYPE);
-        $tipos=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'];
-        $resultado=[];
-        for ($i=0;$i<$cantidad;$i++) {
-            $error=(int)($entrada['error'][$i] ?? UPLOAD_ERR_NO_FILE);
-            if ($error===UPLOAD_ERR_NO_FILE) continue;
-            if ($error!==UPLOAD_ERR_OK) $this->rechazar('Una fotografía no se pudo cargar. Máximo 5 MB por archivo.',$datos);
-            $tmp=(string)$entrada['tmp_name'][$i];
-            $peso=(int)$entrada['size'][$i];
-            if (!is_uploaded_file($tmp) || $peso<1 || $peso>5*1024*1024) $this->rechazar('Cada imagen debe pesar entre 1 byte y 5 MB.',$datos);
-            $mime=$finfo->file($tmp);
-            if (!isset($tipos[$mime])) $this->rechazar('Solo se aceptan imágenes JPG, PNG o WEBP.',$datos);
-            $resultado[]=['tmp'=>$tmp,'nombre'=>mb_substr(basename((string)$entrada['name'][$i]),0,180),'extension'=>$tipos[$mime]];
-        }
-        return $resultado;
     }
 
     public function descartar(): void { $this->mover(RegistroPropiedad::DESCARTADA,'La propiedad pasó a Descartadas.','propiedades'); }

@@ -12,7 +12,7 @@ final class RegistroPropiedad
     {
         [$filtro, $params] = self::filtroBusqueda($busqueda);
         $sql = 'SELECT p.id_propiedad, p.direccion, p.precio_lista, p.habitaciones, p.banos, p.sqft, p.tipo_remodelacion, p.fecha_registro, '
-            . 'u.nombre AS registrado_por, (SELECT i.ruta FROM propiedad_imagen i WHERE i.id_propiedad=p.id_propiedad ORDER BY i.orden,i.id_imagen LIMIT 1) AS portada '
+            . 'u.nombre AS registrado_por '
             . 'FROM propiedad p INNER JOIN usuario u ON u.id_usuario = p.id_usuario_registro '
             . 'WHERE p.estado_listado = :estado' . $filtro
             . ' ORDER BY p.fecha_registro DESC, p.id_propiedad DESC LIMIT 250';
@@ -57,22 +57,11 @@ final class RegistroPropiedad
         Database::conexion()->prepare($sql)->execute($d);
         return (int) Database::conexion()->lastInsertId();
     }
-    public static function registrarImagen(int $id, string $ruta, string $nombre, int $orden): void
-    {
-        $st = Database::conexion()->prepare('INSERT INTO propiedad_imagen (id_propiedad,ruta,nombre_original,orden) VALUES (:id,:ruta,:nombre,:orden)');
-        $st->execute(['id'=>$id,'ruta'=>$ruta,'nombre'=>$nombre,'orden'=>$orden]);
-    }
     public static function obtener(int $id): ?array
     {
         $st = Database::conexion()->prepare('SELECT p.*,u.nombre AS registrado_por FROM propiedad p JOIN usuario u ON u.id_usuario=p.id_usuario_registro WHERE p.id_propiedad=:id LIMIT 1');
         $st->execute(['id'=>$id]);
         return $st->fetch() ?: null;
-    }
-    public static function imagenes(int $id): array
-    {
-        $st = Database::conexion()->prepare('SELECT id_imagen,ruta,nombre_original FROM propiedad_imagen WHERE id_propiedad=:id ORDER BY orden,id_imagen');
-        $st->execute(['id'=>$id]);
-        return $st->fetchAll();
     }
     private static function filtroBusqueda(string $busqueda): array
     {

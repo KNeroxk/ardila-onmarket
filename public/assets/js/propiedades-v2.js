@@ -68,23 +68,6 @@
     for (const el of page.querySelectorAll('input:not([type="hidden"]),select,textarea')) { if (!el.reportValidity()) return; }
     showPage(Number(b.dataset.next));
   }));
-  const images=document.getElementById('imagenes');
-  images?.addEventListener('change', () => {
-    const files = Array.from(images.files || []);
-    const output=document.getElementById('ap-previews');
-    output.replaceChildren();
-    if (files.length > 8 || files.some(f => f.size > 5*1024*1024 || !['image/jpeg','image/png','image/webp'].includes(f.type))) {
-      images.value='';
-      alertModal('Revisa las fotografías', 'Puedes subir máximo 8 imágenes JPG, PNG o WEBP, de hasta 5 MB cada una.', null);
-      return;
-    }
-    for(const f of files){
-      const img=document.createElement('img'); img.alt=f.name;
-      img.src=URL.createObjectURL(f);
-      img.addEventListener('load', () => URL.revokeObjectURL(img.src), {once:true});
-      output.appendChild(img);
-    }
-  });
   form.addEventListener('submit', async e => {
     if (verified !== address.value.trim()) { e.preventDefault(); showPage(1); await verify(true); return; }
     if (!form.checkValidity()) { e.preventDefault(); const invalid=form.querySelector(':invalid'); const page=invalid?.closest('.ap-page'); if(page) showPage(Number(page.dataset.page)); invalid?.reportValidity(); return; }
