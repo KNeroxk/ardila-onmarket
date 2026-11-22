@@ -1,0 +1,36 @@
+/* Complemento de app.css; mantiene la paleta del proyecto. */
+.modulo-dos-columnas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;margin-top:18px;align-items:start}
+.modulo-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;row-gap:4px}
+.campo-ancho{grid-column:1/-1}
+input[type=number],input[type=date],select,textarea{width:100%;padding:10px;border:1px solid var(--borde);border-radius:6px;font:inherit;background:var(--blanco);color:var(--texto)}
+input[type=number]:focus,input[type=date]:focus,select:focus,textarea:focus{outline:2px solid var(--primario);outline-offset:1px}
+small{display:block;margin-top:5px;font-size:12px;color:var(--suave);line-height:1.45}
+.tabla-scroll{overflow:auto;margin-top:15px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--borde);vertical-align:middle}
+th{color:var(--suave);font-weight:700}
+td form{margin:0}.enlace{color:var(--primario);text-decoration:none}.separacion{margin-top:18px}
+.tarjeta .btn-primario{width:auto}.tarjeta form>.btn-primario{margin-top:20px}
+@media(max-width:800px){.modulo-dos-columnas,.modulo-form-grid{grid-template-columns:1fr}.campo-ancho{grid-column:auto}}
+
+/* Módulo de propiedades: menú lateral + listado */
+.contenedor{max-width:1200px}
+.modulo-panel{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.menu-lateral{background:var(--blanco);border:1px solid var(--borde);border-radius:10px;padding:14px;position:sticky;top:16px}
+.menu-lateral .btn-primario{margin-top:0}
+.menu-lateral nav{display:flex;flex-direction:column;gap:4px;margin-top:14px}
+.menu-lateral nav a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border-radius:6px;border-left:3px solid transparent;color:var(--texto);text-decoration:none;font-size:14px}
+.menu-lateral nav a:hover{background:var(--fondo)}
+.menu-lateral nav a.activo{background:var(--fondo);border-left-color:var(--primario);font-weight:700}
+.contador{font-size:12px;min-width:22px;text-align:center;padding:1px 7px;border-radius:99px;border:1px solid var(--borde);color:var(--suave);font-weight:400}
+.buscador{display:flex;gap:8px;margin:0 0 12px}
+.buscador input[type=search]{flex:1;min-width:0;padding:10px;border:1px solid var(--borde);border-radius:6px;font:inherit;background:var(--blanco);color:var(--texto)}
+.buscador input[type=search]:focus{outline:2px solid var(--primario);outline-offset:1px}
+.buscador .btn-primario{margin-top:0;width:auto}
+.buscador .btn-claro{padding:10px 14px;font-size:15px}
+.aviso-busqueda{margin:0 0 12px;padding:10px 12px;border:1px solid var(--aviso);background:var(--aviso-fondo);color:var(--aviso);border-radius:8px;font-size:14px}
+.aviso-busqueda .enlace{color:inherit;text-decoration:underline}
+.vacio{text-align:center;color:var(--suave)}
+.vacio p{margin:6px 0}
+.solo-lectores{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:800px){.modulo-panel{grid-template-columns:1fr}.menu-lateral{position:static}}
